@@ -1,0 +1,28 @@
+image: docker:20.10.16
+
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+  IMAGE_NAME: "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+  LATEST_IMAGE_NAME: "$CI_REGISTRY_IMAGE:latest"
+  DOCKER_FILE: "Dockerfile.ci"
+  GITLAB_USER: "Nimbus"
+  GITLAB_TOKEN: "SQJxMhHCWey-VNManRqD"
+
+services:
+  - docker:20.10.16-dind
+
+before_script:
+  - docker info
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+build-docker-image:
+  stage: build
+  only:
+    - tags
+  script:
+    - |
+      docker build . -f=$DOCKER_FILE -t ${IMAGE_NAME} -t ${LATEST_IMAGE_NAME} \
+      --build-arg GITLAB_USER=${GITLAB_USER} \
+      --build-arg GITLAB_TOKEN=${GITLAB_TOKEN}
+    - docker push ${IMAGE_NAME}
+    - docker push ${LATEST_IMAGE_NAME}

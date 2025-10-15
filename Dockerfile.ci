@@ -1,0 +1,29 @@
+FROM m.daocloud.io/golang:1.23.1 AS builder
+
+WORKDIR /src
+
+ENV GOPROXY=https://goproxy.cn,direct
+ENV GOPRIVATE=jihulab.com
+
+ARG GITLAB_USER
+ARG GITLAB_TOKEN
+RUN printf "machine jihulab.com\nlogin $GITLAB_USER\npassword $GITLAB_TOKEN\n" > ~/.netrc
+RUN git config --global url."https://${GITLAB_USER}:${GITLAB_TOKEN}@jihulab.com".insteadOf "https://jihulab.com"
+
+COPY . .
+RUN go mod download
+
+RUN if [ ! -f /etc/apt/sources.list ]; then \
+      echo "deb https://mirrors.aliyun.com/debian bookworm main contrib non-free" > /etc/apt/sources.list; \
+      echo "deb https://mirrors.aliyun.com/debian bookworm-updates main contrib non-free" >> /etc/apt/sources.list; \
+      echo "deb https://mirrors.aliyun.com/debian-security bookworm-security main contrib non-free" >> /etc/apt/sources.list; \
+    fi && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends protobuf-compiler && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN make build
+
+FROM m.daocloud.io/debian:stable-slim
+
+COPY --from=builder /src/build/ /apps/

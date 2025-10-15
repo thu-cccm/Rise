@@ -1,0 +1,4 @@
+[submodule "protos"]
+	path = protos
+	url = https://jihulab.com/qsjz/riseunion/protos.git
+    branch = release-2505.v1.5.x
